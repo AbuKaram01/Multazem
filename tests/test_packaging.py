@@ -296,7 +296,7 @@ def test_deb_builds_from_a_path_with_spaces_under_any_umask(tmp_path, umask):
 @needs_dpkg
 def test_deb_ships_the_changelog_when_the_project_has_one(tmp_path):
     d = copy_project(tmp_path / "proj")
-    assert (d / "CHANGELOG.md").is_file()
+    (d / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
     r = build(d)
     deb = d / "packaging" / "dist" / f"multazem_{version()}_all.deb"
     assert deb.exists(), r.stdout + r.stderr
@@ -306,7 +306,7 @@ def test_deb_ships_the_changelog_when_the_project_has_one(tmp_path):
 @needs_dpkg
 def test_deb_builds_without_a_changelog(tmp_path):
     d = copy_project(tmp_path / "proj")
-    (d / "CHANGELOG.md").unlink()
+    (d / "CHANGELOG.md").unlink(missing_ok=True)
     r = build(d)
     deb = d / "packaging" / "dist" / f"multazem_{version()}_all.deb"
     assert r.returncode == 0 and deb.exists(), r.stdout + r.stderr
