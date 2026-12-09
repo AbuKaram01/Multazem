@@ -240,7 +240,6 @@ DEB_EXPECTED_PATHS = (
     f"./usr/share/metainfo/{APP_ID}.metainfo.xml",
     "./usr/bin/multazem",
     "./usr/share/doc/multazem/copyright",
-    "./usr/share/doc/multazem/changelog.gz",
 )
 
 
@@ -292,6 +291,27 @@ def test_deb_builds_from_a_path_with_spaces_under_any_umask(tmp_path, umask):
     assert "exec /usr/bin/python3 -m multazem" in launcher
     desktop = (extracted / "usr" / "share" / "applications" / f"{APP_ID}.desktop").read_text(encoding="utf-8")
     assert "Exec=multazem\n" in desktop and "placeholder" not in desktop
+
+
+@needs_dpkg
+def test_deb_ships_the_changelog_when_the_project_has_one(tmp_path):
+    d = copy_project(tmp_path / "proj")
+    assert (d / "CHANGELOG.md").is_file()
+    r = build(d)
+    deb = d / "packaging" / "dist" / f"multazem_{version()}_all.deb"
+    assert deb.exists(), r.stdout + r.stderr
+    assert "./usr/share/doc/multazem/changelog.gz" in " ".join(dpkg_output("-c", str(deb)).split())
+
+
+@needs_dpkg
+def test_deb_builds_without_a_changelog(tmp_path):
+    d = copy_project(tmp_path / "proj")
+    (d / "CHANGELOG.md").unlink()
+    r = build(d)
+    deb = d / "packaging" / "dist" / f"multazem_{version()}_all.deb"
+    assert r.returncode == 0 and deb.exists(), r.stdout + r.stderr
+    assert_deb_listing_is_clean_and_complete(deb)
+    assert "changelog" not in dpkg_output("-c", str(deb))
 
 
 @needs_dpkg

@@ -44,14 +44,14 @@ read_version() {
 }
 
 # Stops the build unless this is a complete checkout: every file the packages are made from
-# must exist and the version must be known.
+# must exist and the version must be known. CHANGELOG.md is deliberately not required: when
+# it is present the .deb ships it, when it is absent the build simply goes without it.
 # Globals:
 #   VERSION: the application version, set by main.
 check_sources() {
     local required=(
         "src/multazem/__init__.py"
         "LICENSE"
-        "CHANGELOG.md"
         "data/${APP_ID}.desktop"
         "data/${APP_ID}.metainfo.xml"
         "data/icons/hicolor/scalable/apps/${APP_ID}.svg"
@@ -131,7 +131,9 @@ build_deb() {
     info "Building $package..."
     stage_payload "$root"
     install -Dm644 "$PROJECT_ROOT/LICENSE" "$doc_dir/copyright"
-    gzip -9n -c "$PROJECT_ROOT/CHANGELOG.md" >"$doc_dir/changelog.gz"
+    if [ -f "$PROJECT_ROOT/CHANGELOG.md" ]; then
+        gzip -9n -c "$PROJECT_ROOT/CHANGELOG.md" >"$doc_dir/changelog.gz"
+    fi
     render_template deb-control.in "$root/DEBIAN/control"
     install -Dm755 "$TEMPLATES_DIR/deb-postinst.sh" "$root/DEBIAN/postinst"
     install -Dm755 "$TEMPLATES_DIR/deb-postrm.sh" "$root/DEBIAN/postrm"
